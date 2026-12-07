@@ -669,7 +669,25 @@ sudo systemctl start syncthing
 
 ### 🍎 macOS 客户端
 
-#### Docker Compose 部署
+::: tabs
+
+@tab:active Docker CLI
+
+```shell
+docker run -d \
+  --name=syncthing \
+  -p "8384:8384" \
+  -p "22000:22000/tcp" \
+  -p "22000:22000/udp" \
+  -p "21027:21027/udp" \
+  -v "~\.syncthing\config:/var/syncthing/config" \
+  -v "~\Documents\LCEDA-Pro\projects:/var/syncthing/LCEDA-Pro/projects" \
+  -v "~\Documents\Obsidian Vault:/var/syncthing/Obsidian Vault" \
+  --restart unless-stopped \
+  syncthing/syncthing:latest
+```
+
+@tab Docker Compose
 
 ```yaml
 # docker-compose.yml
@@ -696,6 +714,8 @@ services:
       - PGID=1000
       - TZ=Asia/Shanghai
 ```
+
+:::
 
 #### 创建同步目录
 
