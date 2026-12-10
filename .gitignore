@@ -9,3 +9,6 @@ docs/.vuepress/dist
 .worktrees
 .omo
 .pi
+
+# 内部设计文档与实施计划（写作过程的脚手架，不属于站点内容）
+specs/
