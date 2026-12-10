@@ -890,12 +890,12 @@ loop:
 
 | 规范 | 版本 | 链接 | 用途 |
 |------|------|------|------|
-| MODBUS Application Protocol Specification | V1.1b3 | https://www.modbus.org/file/secure/modbusprotocolspecification.pdf | 数据模型、功能码、异常码 |
-| MODBUS over Serial Line Specification and Implementation Guide | V1.02 | https://www.modbus.org/file/secure/modbusoverserial.pdf | RTU 帧格式、t1.5/t3.5、CRC-16 算法 |
-| MODBUS Messaging on TCP/IP Implementation Guide | V1.0b | https://www.modbus.org/file/secure/messagingimplementationguide.pdf | MBAP 头、TCP 实现规则、请求编码示例 |
-| MODBUS Security Protocol | — | https://www.modbus.org/file/secure/modbussecurityprotocol.pdf | TLS 传输、端口 802 |
+| MODBUS Application Protocol Specification | V1.1b3 | [https://www.modbus.org/file/secure/modbusprotocolspecification.pdf](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) | 数据模型、功能码、异常码 |
+| MODBUS over Serial Line Specification and Implementation Guide | V1.02 | [https://www.modbus.org/file/secure/modbusoverserial.pdf](https://www.modbus.org/file/secure/modbusoverserial.pdf) | RTU 帧格式、t1.5/t3.5、CRC-16 算法 |
+| MODBUS Messaging on TCP/IP Implementation Guide | V1.0b | [https://www.modbus.org/file/secure/messagingimplementationguide.pdf](https://www.modbus.org/file/secure/messagingimplementationguide.pdf) | MBAP 头、TCP 实现规则、请求编码示例 |
+| MODBUS Security Protocol | — | [https://www.modbus.org/file/secure/modbussecurityprotocol.pdf](https://www.modbus.org/file/secure/modbussecurityprotocol.pdf) | TLS 传输、端口 802 |
 
-规范索引页：https://www.modbus.org/modbus-specifications
+规范索引页：[https://www.modbus.org/modbus-specifications](https://www.modbus.org/modbus-specifications)
 
 此外，Modbus 标准的注册信息与端口分配见 IANA：
 - Modbus/TCP 端口 502 —— <https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml>

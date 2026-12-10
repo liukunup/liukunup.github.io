@@ -404,11 +404,11 @@ graph LR
 
 | 规范 / 文档 | 版本 | 链接 | 本文引用的内容 |
 |------------|------|------|--------------|
-| 3GPP TS 36.211 | f40 (Rel-16) | https://www.3gpp.org/ftp/Specs/archive/36_series/36.211/ | NB-IoT OFDM 波形、12 子载波、NB-IoT PRB、operationModeInfo 四种模式、normal CP、NPRACH 跳频 |
-| 3GPP TS 36.213 | f40 (Rel-16) | https://www.3gpp.org/ftp/Specs/archive/36_series/36.213/ | BL/CE UE 术语、PRACH 重复、Msg3 PUSCH 重复（CEmodeA=8 / CEmodeB=512） |
-| 3GPP TS 36.331 | f40 (Rel-16) | https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/ | eDRX 获取周期、H-SFN mod 1024、SIB1-NB 修改边界、eDRX-Allowed-r13 |
-| 3GPP TS 36.300 | f40 (Rel-16) | https://www.3gpp.org/ftp/Specs/archive/36_series/36.300/ | NB-IoT 整体架构与设计目标 |
-| GSMA NB-IoT Technical Overview | — | https://www.gsma.com/solutions-and-impact/technologies/networks/nb-iot/ | 链路预算、峰值速率、eDRX / PSM 参数、设备类别 |
+| 3GPP TS 36.211 | f40 (Rel-16) | [https://www.3gpp.org/ftp/Specs/archive/36_series/36.211/](https://www.3gpp.org/ftp/Specs/archive/36_series/36.211/) | NB-IoT OFDM 波形、12 子载波、NB-IoT PRB、operationModeInfo 四种模式、normal CP、NPRACH 跳频 |
+| 3GPP TS 36.213 | f40 (Rel-16) | [https://www.3gpp.org/ftp/Specs/archive/36_series/36.213/](https://www.3gpp.org/ftp/Specs/archive/36_series/36.213/) | BL/CE UE 术语、PRACH 重复、Msg3 PUSCH 重复（CEmodeA=8 / CEmodeB=512） |
+| 3GPP TS 36.331 | f40 (Rel-16) | [https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/](https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/) | eDRX 获取周期、H-SFN mod 1024、SIB1-NB 修改边界、eDRX-Allowed-r13 |
+| 3GPP TS 36.300 | f40 (Rel-16) | [https://www.3gpp.org/ftp/Specs/archive/36_series/36.300/](https://www.3gpp.org/ftp/Specs/archive/36_series/36.300/) | NB-IoT 整体架构与设计目标 |
+| GSMA NB-IoT Technical Overview | — | [https://www.gsma.com/solutions-and-impact/technologies/networks/nb-iot/](https://www.gsma.com/solutions-and-impact/technologies/networks/nb-iot/) | 链路预算、峰值速率、eDRX / PSM 参数、设备类别 |
 
 **关联阅读**：
 

@@ -550,12 +550,12 @@ LoRaWAN 的空口资源是**上行远多于下行**的：
 
 | 规范 | 版本 | 链接 | 本文引用的内容 |
 |------|------|------|----------|--------------|
-| LoRaWAN Specification | V1.1 | https://lora-alliance.org/wp-content/uploads/2020/11/lorawantm_specification_-v1.1.pdf | 帧格式、MType/FCtrl、三个 Class 的定义、密钥派生、ADR、DutyCycleReq、Retransmissions back-off |
-| LoRaWAN Regional Parameters | V1.0 | https://lora-alliance.org/wp-content/uploads/2020/11/lorawan_regional_parameters_v1_0-20161012_1397_1.pdf | 各区域 DR 映射表、TX 功率表、最大载荷表、信道规划、RX1/RX2 参数、默认设置 |
+| LoRaWAN Specification | V1.1 | [https://lora-alliance.org/wp-content/uploads/2020/11/lorawantm_specification_-v1.1.pdf](https://lora-alliance.org/wp-content/uploads/2020/11/lorawantm_specification_-v1.1.pdf) | 帧格式、MType/FCtrl、三个 Class 的定义、密钥派生、ADR、DutyCycleReq、Retransmissions back-off |
+| LoRaWAN Regional Parameters | V1.0 | [https://lora-alliance.org/wp-content/uploads/2020/11/lorawan_regional_parameters_v1_0-20161012_1397_1.pdf](https://lora-alliance.org/wp-content/uploads/2020/11/lorawan_regional_parameters_v1_0-20161012_1397_1.pdf) | 各区域 DR 映射表、TX 功率表、最大载荷表、信道规划、RX1/RX2 参数、默认设置 |
 
 Semtech 官方 LoRa Basics Modem（LoRaWAN 1.0.4 + Regional Parameters 实现）：
 
-- 源码与文档：https://github.com/lora-net/swl2001
+- 源码与文档：[https://github.com/lora-net/swl2001](https://github.com/lora-net/swl2001)
 - 区域支持列表、Class A/B/C 实现细节、ADR 与占空比状态查询接口
 
 **关联阅读**：
