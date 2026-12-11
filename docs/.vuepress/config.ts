@@ -27,6 +27,23 @@ export default defineUserConfig({
   bundler: viteBundler(),
   shouldPrefetch: false, // 站点较大，页面数量较多时，不建议启用
 
+  /**
+   * markdown-it 相关配置
+   * @see https://vuepress.vuejs.org/reference/config.html#markdown
+   */
+  markdown: {
+    /**
+     * 资源链接解析。
+     * @vuepress/markdown v2 从 rc.33 起默认 `aliasSupport: true`，
+     * 此时 `![](images/foo.png)` 这类相对路径不会被加上 `./` 前缀，
+     * 编译期会被当成裸模块名而解析失败。
+     * 改为 `@-prefix` 后相对路径会被补上 `./` 前缀，同时保留 `@` 别名支持。
+     */
+    assets: {
+      aliasSupport: '@-prefix',
+    },
+  },
+
   theme: plumeTheme({
     /* 添加您的部署域名, 有助于 SEO, 生成 sitemap */
     // hostname: 'https://your_site_url',

@@ -5,7 +5,6 @@ allowBuilds:
 # 命名规则：包名后标注其消费者的声明范围，便于日后核对是否需要收敛。
 overrides:
   # ── 直接依赖 ──
-  "vite": "^7.3.7" # launch-editor 系列 GHSA-587h-7wmj-h5pm / GHSA-698v-4r3x-3vcv / GHSA-r825-w8mm-5pxw / GHSA-9jrq-w75r-8gcw
   "vue": "^3.5.42" # 连带修复 @vue/server-renderer XSS（GHSA 3.5.42 以下）
   "esbuild": ">=0.28.1"
   "postcss": ">=8.5.10"
@@ -14,20 +13,21 @@ overrides:
   "mdast-util-to-hast": "^13.2.1"
 
   # ── 传递依赖：修复版本落在消费者声明范围之内 ──
-  "dompurify": "^3.5.0" # mermaid 声明 ^3.3.3
+  "dompurify": "^3.5.0" # mermaid 声明 ^3.4.17
   "follow-redirects": ">=1.16.2" # http-proxy 声明 ^1.0.0
-  "markdown-it": "^14.3.3" # @mdit-vue 生态声明 ^14.1.0
-  "js-yaml@^3.0.0": "^3.15.2" # gray-matter 声明 ^3.13.1
-  "js-yaml@^4.0.0": "^4.3.2" # vuepress-theme-plume 声明 ^4.1.1
   "qs": "^6.16.1" # union 声明 ^6.4.0
-  "brace-expansion": "^5.0.12" # minimatch 声明 ^5.0.8
-  "source-map-js": "^1.2.2" # 全部消费者声明 ^1.2.1
-  "image-size": "^2.0.3" # vuepress-plugin-md-power 声明 ^2.0.2
+  "brace-expansion": "^5.0.12" # minimatch 声明 ^5.0.12
+  "source-map-js": "^1.2.2" # 消费者声明 ^1.2.1 / ^1.2.4 / ^1.3.0
+  "image-size": "^2.0.3" # 预防性：vuepress-plugin-md-power 声明 ^2.0.2
 
-  # ── 传递依赖：需连带升级上游，修复版本落在新上游的声明范围之内 ──
+  # ── 传递依赖：上游同时存在两个 major，按消费者的声明范围分别收敛 ──
+  "markdown-it": "^15.0.3" # @mdit-vue 4.x / @vuepress/markdown rc.33 声明 ^15.0.3
+  "katex@^0.18.0": ">=0.18.2 <0.18.11" # mermaid 12 声明 ^0.18.0；0.18.11 是误发版本（含破坏性改动），需避开
+  "katex@^0.19.0": "^0.19.1" # vuepress-theme-plume / markdown-math 声明 ^0.19.1
+  "js-yaml@^3.0.0": "^3.15.2" # gray-matter 声明 ^3.13.1
+  "js-yaml@^4.0.0": "^4.3.2" # 预防性：当前无 ^4 消费者
   "rimraf": "^6.1.4" # 6.1.4 起声明 glob ^14.0.3 -> 连带修复 glob / minimatch
   "undici": ">=8.12.2" # cheerio 声明 ^7.19.0；现状已在 8.x，保持同一 major 收敛
-  "katex": "^0.19.1" # mermaid 声明 ^0.16.47、vuepress-theme-plume 声明 ^0.16.33；0.16 线无修复版
 
   # 已知无法修复项：
   # css-what 6.2.2 —— 需 >= 8.1.0，但上游链路无兼容版本：
