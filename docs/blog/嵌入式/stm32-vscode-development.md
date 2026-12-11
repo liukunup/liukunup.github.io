@@ -28,6 +28,8 @@ categories:
 
 本文按这个顺序展开，最后给跨平台差异详解和组合建议。
 
+另外还有一章专门讲 **[§八 让 AI 参与开发](#八、让-ai-参与开发-cli-mcp-skill)**——把「让 AI 直接写 STM32」这件事落到 CLI / MCP / Skill 三层上，包含四个能用的社区 MCP 实现、一个开源调试 Skill 的方法论拆解，以及自己写 Skill 的最小模板。
+
 ```
                               VS Code
                                  │
@@ -447,7 +449,231 @@ Windows 上用 `%ARM_GCC_ROOT%`，macOS/Linux 上用 `$ARM_GCC_ROOT`（VS Code �
 
 ---
 
-## 八、常见问题
+## 八、让 AI 参与开发：CLI / MCP / Skill
+
+2024 年之后，「让 AI 写嵌入式代码」从噱头变成了一个真实的工程问题。这一节把能用的东西分成三层讲清楚。
+
+### 8.0 先说结论：ST 官方扩展**不带 MCP**
+
+这一点和 GD32 那篇正好相反，值得单独拎出来。
+
+GD32 DevSuite 安装后**自动向 VS Code 注册两个 MCP 服务**（`mcudeva` 和 `mcudeva-serial`），不用手写配置。
+
+**ST 的 STM32CubeIDE for VS Code 则不提供任何 MCP server。** 我把扩展包里的 17 个成员逐个拉下来查了 manifest：
+
+```text
+STMicroelectronics.stm32cube-ide-*
+  core / project-manager / bundles-manager / build-cmake
+  build-analyzer / clangd / registers / rtos
+  debug-core / debug-stlink-gdbserver / debug-jlink-gdbserver
+  debug-openocd-gdbserver / debug-generic-gdbserver
+eclipse-cdt.memory-inspector
+eclipse-cdt.serial-monitor
+ms-vscode.cmake-tools
+```
+
+`contributes.mcpServerDefinition` —— **全部为空**。
+
+所以 STM32 这边想跑 AI 闭环，只有两条路：**用社区的 MCP 实现**，或者**让 AI 直接调 CLI**。下面分别讲。
+
+### 8.1 CLI：最通用的一层
+
+**CLI 是这三层里最通用的**——任何 MCP server、任何 Skill，最终还是要落到具体的命令上。AI 客户端（Claude Code、opencode、Cursor…）本身就能执行 shell 命令，所以哪怕不装任何 MCP，AI 也能驱动整条链路。
+
+| 命令 | 来源 | 干什么 |
+|------|------|--------|
+| `cube` | ST 扩展的 CLI 封装 | ST 工具的统一入口（bundle 管理、工程生成、构建） |
+| `STM32_Programmer_CLI` | STM32CubeProgrammer 自带 | 连接、烧录、擦除、读回、**改 option bytes** |
+| `STM32CubeMX -q script.txt` | STM32CubeMX 命令行模式 | 用脚本批量生成工程（需要有效 license） |
+| `arm-none-eabi-gcc` / `-gdb` / `-objcopy` | Arm GNU Toolchain | 编译、调试、生成 bin/hex |
+| `openocd` | 开源 | GDB Server，烧录、读写内存、实时看变量 |
+| `cmake` / `ninja` | 通用 | CubeMX 生成的 CMake 工程构建 |
+
+几个 AI 直接就能用的例子：
+
+```bash
+# 烧录并复位（CubeProgrammer CLI，跨平台）
+STM32_Programmer_CLI -c port=SWD -w build/Debug/app.elf -v -rst
+
+# 读回 Flash 前 64 字节存成 bin
+STM32_Programmer_CLI -c port=SWD -g 0x08000000 64 readback.bin
+
+# 列出 ST-LINK 探针
+STM32_Programmer_CLI -l probe
+
+# GDB 远程连 OpenOCD（非交互批处理）
+arm-none-eabi-gdb -batch -ex "target extended-remote :3333" -ex "monitor reset halt" build/Debug/app.elf
+```
+
+> **`-l probe`（列探针）这一步很重要**：AI 动手烧写之前应该先跑一次，确认接的是哪块板、多探针时别烧错。
+
+### 8.2 社区 MCP：四个可选实现
+
+生态里已经有几个能用的项目，质量参差不齐，但都覆盖了「编译 → 烧录 → 读回」这条主链路。
+
+| 项目 | 星标 | 平台 | 能力 |
+|------|------|------|------|
+| **[shieldyguy/stm32-mcp](https://github.com/shieldyguy/stm32-mcp)** | 26 | macOS / Linux 优先 | 构建、烧录、探针枚举、**VCP 串口通信**；附带自服务 CLI |
+| **[ZMC1011/dsh-keil-mcp](https://github.com/ZMC1011/dsh-keil-mcp)** | 26 | **仅 Windows**（依赖 UV4.exe） | **27 个工具**，全结构化 JSON：编译 + 实时进度、**从 UV4 日志提取结构化错误（文件/行/列/错误码/信息）**、解释错误码、编辑自动备份、烧录、调试 |
+| **[microhenrio/openocd-mcp](https://github.com/microhenrio/openocd-mcp)** | 5 | Win / macOS / Linux | 驱动 OpenOCD 做调试，`uvx` 可直接跑 |
+| **[jerry-token/serialbot](https://github.com/jerry-token/serialbot)** | 30 | Win / macOS / Linux（x64 + **arm64**） | 串口助手 + 内置 MCP：烧录、读串口、验证真机 |
+
+**安装与注册**（以 `stm32-mcp` 为例）：
+
+```bash
+git clone https://github.com/shieldyguy/stm32-mcp.git
+cd stm32-mcp
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+
+# 注册到 Claude Code
+claude mcp add stm32 -- /path/to/stm32-mcp/.venv/bin/python -m stm32_mcp.server
+```
+
+前提条件（macOS）：
+
+```bash
+brew install open-ocd   # 烧录 / 读写内存 / 实时监控
+brew install stlink    # 枚举探针
+# STM32CubeIDE 装在 /Applications/STM32CubeIDE.app
+```
+
+**通用注册格式**（几乎所有 MCP 客户端都吃这个）：
+
+```json
+{
+  "mcpServers": {
+    "openocd": {
+      "command": "/path/to/.venv/bin/openocd-mcp"
+    }
+  }
+}
+```
+
+各客户端的配置文件位置：
+
+| 客户端 | 路径 |
+|--------|------|
+| Claude Code | `claude mcp add --scope user openocd -- "<可执行文件路径>"` |
+| Claude Desktop | `claude_desktop_config.json` |
+| Cursor | `~/.cursor/mcp.json`（或项目内 `.cursor/mcp.json`） |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
+| Cline（VS Code） | 面板 → MCP Servers → Add Server → Manual |
+
+### 8.3 Skill：把方法论喂给 AI，而不是只给工具
+
+MCP 解决的是「**AI 能做什么**」，Skill 解决的是「**AI 该怎么做**」。
+
+两者是互补的，不是二选一：
+
+```mermaid
+graph LR
+    U[自然语言需求] --> A[AI Agent]
+    A --> S["Skill<br/>方法论 / 决策规范"]
+    A --> M["MCP Server<br/>编译 / 烧录 / 串口"]
+    S -.约束.-> A
+    A --> HW[目标板]
+```
+
+一个很值得参考的实现：**[notnameuse/embedded-debug-skill](https://github.com/notnameuse/embedded-debug-skill)**（74 星），它平铺了两个互相配合的 Skill：
+
+| Skill | 定位 |
+|-------|------|
+| `embedded-debugging` | 通用嵌入式调试方法论 + 编译/烧录/看串口的闭环规范（**本身不连硬件**） |
+| `keil-mcp-debug` | STM32F4 + ST-Link 的**源码级在线调试**（mcp-gdb + arm-none-eabi-gdb + OpenOCD，下断点/单步/看变量/读内存/查调用栈），**仅 Windows** |
+
+它覆盖 STM32F0/F1/F2/F3/F4/F7/G0/G4/H5/H7 + FreeRTOS + HAL/LL/CMSIS，SKILL.md 共 24 章。里面最值得抄的是**方法论部分**：
+
+**① 标准调试状态机**
+
+```text
+INIT → REPRODUCE → COLLECT → HYPOTHOSE → LOCALIZE
+      → PATCH → BUILD → FLASH → VERIFY
+```
+
+**② 分层排查法**：物理层 → 驱动层 → RTOS 系统层 → 应用层 → 协议层。**从下往上排**，不要一上来就改应用逻辑。
+
+**③ 工具调用七原则**，核心是「**先观察后修改**」。
+
+**④ 职责边界**——这条是整个 Skill 里最值钱的一句：
+
+> 「环境里没有某项能力时，Agent 必须退化为给出需要人工执行的最小操作步骤，**禁止假装执行**。」
+
+**这正是嵌入式 AI 最容易翻车的地方**：模型读不到串口却假装读到了、编译失败却报告「已烧录成功」。把这条写进 Skill，比多接十个 MCP 有用得多。
+
+### 8.4 自己写一个 STM32 Skill
+
+Skill 的格式非常简单，一个目录一个 `SKILL.md`：
+
+```text
+~/.agents/skills/stm32-workflow/
+└── SKILL.md
+```
+
+```markdown
+---
+name: stm32-workflow
+description: 在 STM32 工程上执行「改代码 → 编译 → 烧录 → 看串口」的闭环。当用户要求修改 STM32 固件、编译工程、烧录固件或查看串口输出时使用。
+---
+
+# STM32 开发闭环
+
+## 构建
+    cd <工程目录> && cmake --build --preset Debug
+
+## 烧录
+    STM32_Programmer_CLI -c port=SWD -w build/Debug/app.elf -v -rst
+
+## 串口验证
+    # 用 /dev/serial/by-id/ 下的稳定路径，不要写死设备名
+
+## 约束
+- 烧录前必须先执行 `STM32_Programmer_CLI -l probe` 确认目标探针
+- 编译失败时，把编译器输出的文件/行/列原样引用，不要臆测
+- 板子上没有串口输出时，明确说「无法验证」，不要声称已验证
+```
+
+YAML frontmatter 只有两个必填字段：**`name`**（小写短横线）和 **`description`**（写清「什么情况下该用它」——这一行决定 AI 会不会主动加载它）。
+
+放全局（`~/.agents/skills/`）还是放项目里（`.claude/skills/`）取决于你是想「所有项目都能用」还是「只在这个工程用」。团队协作的话，把 Skill 和 MCP 配置一起提交进仓库最省事。
+
+### 8.5 安全边界：必须先读这一段
+
+MCP server 能直接操作你的开发板——**这不是沙箱**。
+
+`stm32-mcp` 的 README 里原话是：
+
+> 「This is powerful and useful, but this is **not a sandbox**. Know what's connected before you let it rip.」
+
+`dsh-keil-mcp` 的做法是**破坏性操作需要显式确认**：flash 和 erase 工具必须传 `confirm=True` 才会执行。
+
+实操建议：
+
+1. **烧录前先枚举探针**——多板并行开发时，烧错板子是最常见的事故
+2. **把「读」和「写」的权限分开**——日常只读寄存器、写 Flash 这类操作留给人工确认
+3. **别把 MCP 连在生产设备上**——它在 macOS/Linux 上默认就是「能拿到探针就能写 Flash」
+4. **MCP server 本身也是代码**——第三方 MCP 要么自己审，要么在容器里跑
+
+### 8.6 一个完整的 AI 闭环长什么样
+
+```text
+你：把 UART2 的波特率从 115200 改成 921600，并确认串口还能收发
+
+AI：
+  1. 读源码        → 找到 usart.c 里 UART2 初始化，定位 BRR 计算
+  2. 改代码        → 只改一处，不动其他逻辑
+  3. 编译          → cmake --build --preset Debug，拿真实的编译输出
+  4. 烧录          → 先 -l probe 确认目标，再 -w ... -v -rst
+  5. 串口验证      → 打开 /dev/serial/by-id/...，发一帧看回显
+  6. 汇报          → 贴出串口的真实输出；验证不了就直说验证不了
+```
+
+**能全自动的**：读代码、改代码、编译、读寄存器、看串口。
+**必须人工确认的**：擦除 Flash、改 option bytes、动安全启动相关配置。
+
+---
+
+## 九、常见问题
 
 **Q：VS Code 里找不到 `arm-none-eabi-gcc`**
 
@@ -479,7 +705,7 @@ Cortex-Debug 支持多核与多会话调试（见其 wiki 的 Multi-core debuggi
 
 ---
 
-## 九、四条路线对比
+## 十、四条路线对比
 
 | 维度 | ST 官方扩展 | EIDE | Cortex-Debug | PlatformIO |
 |------|------------|------|--------------|------------|
@@ -495,7 +721,7 @@ Cortex-Debug 支持多核与多会话调试（见其 wiki 的 Multi-core debuggi
 
 ---
 
-## 十、推荐组合
+## 十一、推荐组合
 
 **新项目，Windows 或 macOS 都行**
 → **路线① ST 官方扩展**。图形化配外设 + CMake + 一键调试，官方维护，最省心。
@@ -510,6 +736,9 @@ Cortex-Debug 支持多核与多会话调试（见其 wiki 的 Multi-core debuggi
 → **路线④ PlatformIO** 管工程和依赖，调试仍然交给 Cortex-Debug。
 
 > **混合也很常见**：用 PlatformIO 管多平台工程和 CI，用 ST 官方扩展做 STM32 的图形化配置和调试。VS Code 的优势就是**可以在一个窗口里同时装这几套扩展，按工程切换**。
+
+**想让 AI 参与写代码**
+→ 见 [§八 让 AI 参与开发](#八、让-ai-参与开发-cli-mcp-skill)。一句话总结：**CLI 是底座、MCP 是手、Skill 是脑**——三者可以单独用，也可以叠在一起。
 
 ---
 
